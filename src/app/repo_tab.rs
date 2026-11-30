@@ -58,6 +58,8 @@ pub struct RepoTab {
     pub col_author: f32,
     pub col_date: f32,
     pub ctx_target: Option<Hit>,
+    /// Commits picked with Ctrl+click or Shift+click (two or more: a multiple selection).
+    pub picked: Vec<String>,
     /// Horizontal scroll of the graph table, when the window is too narrow for its columns.
     pub hscroll: f32,
     /// Read from disk at least once. Tabs are read when first shown, not at launch, so the
@@ -105,6 +107,7 @@ impl RepoTab {
             col_date: 130.0,
             ctx_target: None,
             hscroll: 0.0,
+            picked: Vec::new(),
             loaded: false,
             stamp: Stamp::default(),
         };
@@ -285,6 +288,98 @@ impl RepoTab {
     pub fn is_head_ancestor(&self, hash: &str) -> bool {
         let head = self.data.as_ref().and_then(|d| d.head_hash.clone());
         head.is_some_and(|h| self.is_ancestor(hash, &h))
+    }
+
+    /// Ctrl+click on a commit: add it to the multiple selection, or take it out.
+    pub fn toggle_pick(&mut self, hash: &str) {
+        if self.picked.is_empty() {
+            if let Selection::Commit(h) = &self.selection {
+                self.picked.push(h.clone());
+            }
+        }
+        if let Some(i) = self.picked.iter().position(|h| h == hash) {
+            self.picked.remove(i);
+        } else {
+            self.picked.push(hash.to_string());
+        }
+        // The details panel shows the last commit clicked (or the one left).
+        if let Some(last) = self.picked.last().cloned() {
+            if self.selection != Selection::Commit(last.clone()) {
+                self.selection = Selection::Commit(last);
+                self.load_selection();
+                self.diff = None;
+            }
+        }
+        if self.picked.len() < 2 {
+            self.picked.clear();
+        }
+    }
+
+    /// Shift+click on a commit: pick every commit (in graph order) between the selected
+    /// commit and this one.
+    pub fn pick_range(&mut self, hash: &str) {
+        let anchor = match &self.selection {
+            Selection::Commit(h) => h.clone(),
+            _ => {
+                self.toggle_pick(hash);
+                return;
+            }
+        };
+        let (Some(a), Some(b)) = (self.commit_index(&anchor), self.commit_index(hash)) else {
+            return;
+        };
+        let Some(d) = self.data.as_ref() else { return };
+        let (lo, hi) = (a.min(b), a.max(b));
+        self.picked = d.commits[lo..=hi].iter().map(|c| c.hash.clone()).collect();
+        if self.picked.len() < 2 {
+            self.picked.clear();
+        }
+    }
+
+    /// Two or more commits picked: the graph shows a multiple selection.
+    pub fn multi(&self) -> bool {
+        self.picked.len() > 1
+    }
+
+    /// The picked commits as a squashable run, newest first: a straight line of commits of the
+    /// current branch (every commit but the oldest has a single parent, its predecessor).
+    /// `Err` holds why they cannot be squashed.
+    pub fn squash_run(&self) -> Result<Vec<String>, &'static str> {
+        let Some(d) = self.data.as_ref() else {
+            return Err(tr!("squash.not_loaded"));
+        };
+        if self.picked.len() < 2 {
+            return Err(tr!("squash.pick_two"));
+        }
+        if !self.picked.iter().all(|h| self.is_head_ancestor(h)) {
+            return Err(tr!("squash.not_on_branch"));
+        }
+        let commit = |h: &str| d.commits.iter().find(|c| c.hash == h);
+        // The newest is the one that is no other picked commit's parent.
+        let parents: Vec<&str> = self
+            .picked
+            .iter()
+            .filter_map(|h| commit(h))
+            .flat_map(|c| c.parents.iter().map(String::as_str))
+            .collect();
+        let newest: Vec<&String> = self
+            .picked
+            .iter()
+            .filter(|h| !parents.contains(&h.as_str()))
+            .collect();
+        let [newest] = newest.as_slice() else {
+            return Err(tr!("squash.not_a_line"));
+        };
+        let mut run = vec![newest.to_string()];
+        while run.len() < self.picked.len() {
+            let c = commit(run.last().map(String::as_str).unwrap_or_default());
+            match c.map(|c| c.parents.as_slice()) {
+                Some([p]) if self.picked.contains(p) => run.push(p.clone()),
+                Some([_]) => return Err(tr!("squash.not_a_line")),
+                _ => return Err(tr!("squash.has_merge")),
+            }
+        }
+        Ok(run)
     }
 
     /// Whether HEAD can move forward to `hash` without merging: `hash` is a different commit

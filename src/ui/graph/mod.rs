@@ -295,7 +295,16 @@ pub fn show(ui: &mut Ui, tab: &mut RepoTab, avatars: &Avatars, acts: &mut Vec<Ac
                     .map(|i| theme::lane(tab.graph.rows[i].lane))
                     .unwrap_or(VIOLET),
             };
-            if Some(r) == selected_row {
+            let picked = commit_at(r).is_some_and(|(c, _)| tab.picked.contains(&c.hash));
+            if picked {
+                // Part of a multiple selection (Ctrl/Shift+click).
+                p.rect_filled(row, 0.0, theme::mix(BG0, VIOLET, 0.14));
+                p.rect_filled(
+                    Rect::from_min_size(row.min + vec2(0.0, 6.0), vec2(3.0, ROW_H - 12.0)),
+                    CornerRadius::same(2),
+                    VIOLET,
+                );
+            } else if Some(r) == selected_row {
                 p.rect_filled(row, 0.0, theme::mix(BG0, lane_color, 0.09));
                 p.rect_filled(
                     Rect::from_min_size(row.min + vec2(0.0, 6.0), vec2(3.0, ROW_H - 12.0)),
@@ -651,6 +660,25 @@ pub fn show(ui: &mut Ui, tab: &mut RepoTab, avatars: &Avatars, acts: &mut Vec<Ac
     }
 
     if let Some((hit, double, secondary)) = clicked {
+        let mods = ui.input(|i| i.modifiers);
+        let commit_hit = match &hit {
+            Hit::Row(r) if *r >= offset => data.commits.get(r - offset).map(|c| c.hash.clone()),
+            _ => None,
+        };
+        // Ctrl/Shift+click on a commit: multiple selection. A right-click on a picked commit
+        // keeps the selection, for its menu (Squash).
+        let keep_picks = match &commit_hit {
+            Some(h) if !secondary && mods.command => {
+                acts.push(Action::TogglePick(h.clone()));
+                true
+            }
+            Some(h) if !secondary && mods.shift => {
+                acts.push(Action::PickRange(h.clone()));
+                true
+            }
+            Some(h) => secondary && tab.picked.contains(h),
+            None => false,
+        };
         let row_of = |h: &Hit| -> Option<usize> {
             match h {
                 Hit::Row(r) => Some(*r),
@@ -661,7 +689,7 @@ pub fn show(ui: &mut Ui, tab: &mut RepoTab, avatars: &Avatars, acts: &mut Vec<Ac
                     .map(|i| i + offset),
             }
         };
-        if let Some(r) = row_of(&hit) {
+        if let Some(r) = row_of(&hit).filter(|_| !keep_picks) {
             if r >= data.commits.len() + offset {
                 acts.push(Action::LoadMore);
             } else {

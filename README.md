@@ -103,6 +103,7 @@ Right-click on anything - a branch, a commit, a tag - to see everything you can 
 - Create, rename, switch to and delete branches.
 - Merge a branch into another, or rebase it.
 - Fast-forward your branch to a commit or another branch (right-click it).
+- Squash several commits into one: Ctrl+click or Shift+click them, then **Squash**.
 - Copy a single commit to another branch (*cherry-pick*), or undo a commit (*revert*).
 - Put your current changes aside for later (*stash*) and bring them back (*pop*).
 - Tags, and remotes (add, edit, remove) are in the left panel.

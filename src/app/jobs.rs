@@ -36,6 +36,8 @@ pub enum Post {
         reference: String,
         old_head: String,
         pushed: bool,
+        /// Several commits were squashed into one (`Task::Squash`), not just reworded.
+        squashed: bool,
     },
 }
 
@@ -44,6 +46,12 @@ pub enum Post {
 pub enum Task {
     /// Give an existing commit of the current branch a new message (see `git::reword`).
     Reword { hash: String, message: String },
+    /// Squash the straight run of commits `oldest..=newest` into one (see `git::squash`).
+    Squash {
+        newest: String,
+        oldest: String,
+        message: String,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -185,6 +193,7 @@ impl GitApp {
                     reference,
                     old_head,
                     pushed,
+                    squashed,
                 } => {
                     if let Some(i) = tab_idx {
                         let t = &mut self.tabs[i];
@@ -192,8 +201,13 @@ impl GitApp {
                             .stdout
                             .trim()
                             .to_string();
+                        t.picked.clear();
                         t.undo.push(Undoable {
-                            label: tr!("job.reword_undo").to_string(),
+                            label: if squashed {
+                                tr!("job.squash_undo").to_string()
+                            } else {
+                                tr!("job.reword_undo").to_string()
+                            },
                             undo: vec![args(&["update-ref", &reference, &old_head])],
                             redo: vec![args(&["update-ref", &reference, &new_head])],
                         });
@@ -208,7 +222,12 @@ impl GitApp {
                     } else {
                         tr!("job.reword_done_text")
                     };
-                    self.toast(true, tr!("job.reword_done"), text);
+                    let title = if squashed {
+                        tr!("job.squash_done")
+                    } else {
+                        tr!("job.reword_done")
+                    };
+                    self.toast(true, title, text);
                 }
                 Post::Push { .. } | Post::None => {}
             }
@@ -280,18 +299,26 @@ fn run_steps(job: &Job) -> GitOutput {
         stdout: String::new(),
         stderr: String::new(),
     };
-    match (job.task.as_deref(), &job.cwd) {
-        (Some(Task::Reword { hash, message }), Some(cwd)) => {
-            match git::reword(cwd, hash, message) {
-                Ok(new) => out.stdout = new,
-                Err(e) => {
-                    out.ok = false;
-                    out.stderr = e;
-                    return out;
-                }
-            }
+    let task = match (job.task.as_deref(), &job.cwd) {
+        (Some(Task::Reword { hash, message }), Some(cwd)) => Some(git::reword(cwd, hash, message)),
+        (
+            Some(Task::Squash {
+                newest,
+                oldest,
+                message,
+            }),
+            Some(cwd),
+        ) => Some(git::squash(cwd, newest, oldest, message)),
+        (Some(_), None) | (None, _) => None,
+    };
+    match task {
+        Some(Ok(new)) => out.stdout = new,
+        Some(Err(e)) => {
+            out.ok = false;
+            out.stderr = e;
+            return out;
         }
-        (Some(_), None) | (None, _) => {}
+        None => {}
     }
     for step in &job.steps {
         let o = git::run_in(job.cwd.as_deref(), step);
