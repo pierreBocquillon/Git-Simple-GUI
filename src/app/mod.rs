@@ -3,7 +3,7 @@
 //! - `repo_tab`  one open repository (data, selection, undo history, view settings)
 //! - `actions`   what the UI can ask for, and how each request is carried out
 //! - `jobs`      git commands run in the background and what happens when they finish
-//! - `commands`  ready-made jobs (checkout, stage, unstage…) shared by the UI
+//! - `commands`  ready-made jobs (checkout, stage, unstage...) shared by the UI
 //! - `dialog`    the data typed into dialog windows
 //! - `settings`  what is remembered between launches
 //! - `workspace` named groups of tabs; only the current workspace's tabs are shown

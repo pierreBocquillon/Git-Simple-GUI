@@ -63,7 +63,7 @@ pub fn show(ui: &mut Ui, tab: &mut RepoTab, acts: &mut Vec<Action>) {
         TEXT,
         header.width() - 420.0,
     );
-    let info = format!("{}   +{}  −{}", diff.title, diff.added, diff.removed);
+    let info = format!("{}   +{}  -{}", diff.title, diff.added, diff.removed);
     p.text(
         pos2(header.right() - 250.0, header.center().y),
         Align2::RIGHT_CENTER,
@@ -184,7 +184,7 @@ pub fn show(ui: &mut Ui, tab: &mut RepoTab, acts: &mut Vec<Action>) {
                 );
                 let (bg, fg, mark) = match l.kind {
                     LineKind::Added => (alpha(ADDED, 0.11), TEXT, "+"),
-                    LineKind::Removed => (alpha(REMOVED, 0.12), TEXT, "−"),
+                    LineKind::Removed => (alpha(REMOVED, 0.12), TEXT, "-"),
                     LineKind::Hunk => (alpha(VIOLET, 0.10), theme::mix(VIOLET, TEXT, 0.4), ""),
                     LineKind::Meta => (Color32::TRANSPARENT, TEXT_FAINT, ""),
                     LineKind::Context => (Color32::TRANSPARENT, TEXT_DIM, ""),

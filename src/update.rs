@@ -46,7 +46,7 @@ pub fn can_check() -> bool {
     REPO.is_some()
 }
 
-/// "1.2.0" or "v1.2.0" → (1, 2, 0). Missing parts count as 0; anything else is not a version.
+/// "1.2.0" or "v1.2.0" -> (1, 2, 0). Missing parts count as 0; anything else is not a version.
 fn parse_version(text: &str) -> Option<(u64, u64, u64)> {
     let mut parts = text.trim().trim_start_matches('v').split('.');
     let mut next = || -> Option<u64> { parts.next().map_or(Some(0), |p| p.parse().ok()) };

@@ -567,7 +567,7 @@ pub fn show(app: &mut GitApp, ctx: &Context, acts: &mut Vec<Action>) {
                         let r = ui.add(
                             TextEdit::singleline(token)
                                 .password(true)
-                                .hint_text("ghp_…")
+                                .hint_text("ghp_...")
                                 .desired_width(f32::INFINITY)
                                 .margin(Margin::symmetric(10, 8)),
                         );

@@ -84,7 +84,7 @@ fn ghost_button(ui: &mut Ui, id: &str, left_center: Pos2, icon: Icon, on: bool) 
     resp
 }
 
-/// The ⚙ button and its menu: git identity and GitHub account. Returns its right edge.
+/// The gear button and its menu: git identity and GitHub account. Returns its right edge.
 fn settings_button(ui: &mut Ui, app: &GitApp, left_center: Pos2, acts: &mut Vec<Action>) -> f32 {
     let popup = ui.id().with("settingsmenu");
     let open = ui.memory(|m| m.is_popup_open(popup));
@@ -141,7 +141,7 @@ fn settings_button(ui: &mut Ui, app: &GitApp, left_center: Pos2, acts: &mut Vec<
 }
 
 /// "Update" at the right of the bar, before the window buttons, when a newer version is
-/// available; "Downloading…" while its installer downloads. `right` is its right edge.
+/// available; "Downloading..." while its installer downloads. `right` is its right edge.
 fn update_button(ui: &mut Ui, app: &GitApp, right: f32, mid: f32, acts: &mut Vec<Action>) {
     let installing = app.updates.installing();
     if app.updates.available.is_none() {
@@ -268,7 +268,7 @@ fn workspace_switcher(ui: &mut Ui, app: &GitApp, left_center: Pos2, acts: &mut V
                 } else {
                     tr!("tabbar.tabs_other", n = n)
                 };
-                let mut label = format!("{}   · {count}", ws.name);
+                let mut label = format!("{}   - {count}", ws.name);
                 if i < 9 {
                     label += &format!("   (Ctrl+{})", i + 1);
                 }

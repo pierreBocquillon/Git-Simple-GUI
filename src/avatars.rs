@@ -135,7 +135,7 @@ pub fn github_repo(data: &RepoData) -> Option<String> {
     remotes.iter().find_map(|r| parse_github_url(&r.fetch_url))
 }
 
-/// `https://github.com/o/r.git`, `git@github.com:o/r.git`, `ssh://git@github.com/o/r` → "o/r".
+/// `https://github.com/o/r.git`, `git@github.com:o/r.git`, `ssh://git@github.com/o/r` -> "o/r".
 fn parse_github_url(url: &str) -> Option<String> {
     let at = url.find("github.com")?;
     let rest = url[at + "github.com".len()..].trim_start_matches([':', '/']);
@@ -315,7 +315,7 @@ fn ask_api(agent: &ureq::Agent, repo: &str, sha: &str, state: &mut WorkerState) 
             state.api_blocked = true;
             return ApiAnswer::Failed;
         }
-        // Commit not pushed yet (422), network error…
+        // Commit not pushed yet (422), network error...
         Err(_) => return ApiAnswer::Failed,
     };
     match json["author"]["avatar_url"].as_str() {

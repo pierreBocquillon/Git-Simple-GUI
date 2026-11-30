@@ -3,7 +3,7 @@
 //!
 //! Window layout (top to bottom, left to right):
 //! - `tab_bar`      logo, workspace switcher and the tabs of the current workspace
-//! - `toolbar`      Undo/Redo, Pull, Push, Branch, Stash… (left), search and refresh (right)
+//! - `toolbar`      Undo/Redo, Pull, Push, Branch, Stash... (left), search and refresh (right)
 //! - `sidebar`      LOCAL / REMOTE / STASHES / TAGS
 //! - `graph`        the commit graph table (or `diff_view` when a file is opened)
 //! - `details`      right panel: WIP staging, commit details or stash contents
@@ -92,7 +92,7 @@ pub fn draw(app: &mut GitApp, ctx: &Context, acts: &mut Vec<Action>) {
     window_frame::resize_edges(ctx);
 }
 
-/// Ctrl+1…9 switch workspace; with a repository open: F5 refresh, Ctrl+F search, Ctrl+O open.
+/// Ctrl+1 to 9 switch workspace; with a repository open: F5 refresh, Ctrl+F search, Ctrl+O open.
 fn shortcuts(app: &GitApp, ctx: &Context, acts: &mut Vec<Action>) {
     if app.dialog.is_some() {
         return;

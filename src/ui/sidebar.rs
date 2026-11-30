@@ -449,10 +449,10 @@ pub fn branch_tree(
         let current = r.kind == RefKind::Local && d.head_branch.as_deref() == Some(r.name.as_str());
         let mut right = Vec::new();
         if r.ahead > 0 {
-            right.push((format!("↑{}", r.ahead), PINK));
+            right.push((format!("^{}", r.ahead), PINK));
         }
         if r.behind > 0 {
-            right.push((format!("↓{}", r.behind), CYAN));
+            right.push((format!("v{}", r.behind), CYAN));
         }
         if r.upstream_gone {
             right.push((tr!("sidebar.upstream_gone").to_string(), WARNING));
@@ -464,7 +464,7 @@ pub fn branch_tree(
         };
         let mut resp = side_row(ui, depth, icon, color, name, current, current, &right);
         if let Some(u) = &r.upstream {
-            resp = resp.on_hover_text(format!("{}  →  {u}", r.name));
+            resp = resp.on_hover_text(format!("{}  ->  {u}", r.name));
         }
         ref_row_events(&resp, tab, *k, &r.target.clone(), acts);
     }

@@ -36,7 +36,7 @@ pub fn show(ctx: &Context, tab: Option<&RepoTab>, git_version: Option<&str>) {
                         .text(
                             pos2(x, y),
                             Align2::LEFT_CENTER,
-                            format!("{b}…"),
+                            format!("{b}..."),
                             theme::semibold(11.5),
                             CYAN,
                         )
@@ -95,7 +95,7 @@ pub fn show(ctx: &Context, tab: Option<&RepoTab>, git_version: Option<&str>) {
                     p,
                     &mut rx,
                     format!(
-                        "{}   ·",
+                        "{}   -",
                         tr!(
                             "status.commits",
                             count = format!(
@@ -108,8 +108,8 @@ pub fn show(ctx: &Context, tab: Option<&RepoTab>, git_version: Option<&str>) {
                 );
                 if let Some(h) = d.head_ref() {
                     if let Some(u) = &h.upstream {
-                        rx = badge(p, rx, y, &format!("↓{}", h.behind), CYAN) - 4.0;
-                        rx = badge(p, rx, y, &format!("↑{}", h.ahead), PINK) - 8.0;
+                        rx = badge(p, rx, y, &format!("v{}", h.behind), CYAN) - 4.0;
+                        rx = badge(p, rx, y, &format!("^{}", h.ahead), PINK) - 8.0;
                         put(p, &mut rx, tr!("status.tracking", upstream = u));
                     }
                 }

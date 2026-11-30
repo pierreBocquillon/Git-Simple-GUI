@@ -208,12 +208,12 @@ pub fn picture_circle(p: &egui::Painter, center: Pos2, r: f32, t: &TextureHandle
     );
 }
 
-/// A small rounded count badge ending at `right`; a leading ↑ or ↓ is drawn as an arrow.
+/// A small rounded count badge ending at `right`; a leading ^ (ahead) or v (behind) is drawn as an arrow.
 /// Returns the badge's left edge.
 pub fn badge(p: &egui::Painter, right: f32, y: f32, text: &str, c: Color32) -> f32 {
     let (arrow, rest) = match text.chars().next() {
-        Some('↑') => (Some(true), &text['↑'.len_utf8()..]),
-        Some('↓') => (Some(false), &text['↓'.len_utf8()..]),
+        Some('^') => (Some(true), &text[1..]),
+        Some('v') => (Some(false), &text[1..]),
         _ => (None, text),
     };
     let g = p.layout_no_wrap(rest.to_string(), theme::semibold(10.5), c);

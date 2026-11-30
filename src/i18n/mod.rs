@@ -13,7 +13,7 @@
 //! language has the same keys and the same `{placeholders}`). A key missing from a language
 //! falls back to English.
 //!
-//! The language is chosen in the app (⚙ → Language), proposed by the installer, and English
+//! The language is chosen in the app (gear button, Language), proposed by the installer, and English
 //! when neither said anything.
 
 mod de;
@@ -112,7 +112,7 @@ pub fn fill(template: &str, args: &[(&str, String)]) -> String {
     out
 }
 
-/// `tr!("key")` gives the text for `key`; `tr!("key", name = value, …)` also replaces each
+/// `tr!("key")` gives the text for `key`; `tr!("key", name = value, ...)` also replaces each
 /// `{name}` in it (any value that implements `Display`).
 #[macro_export]
 macro_rules! tr {
