@@ -319,8 +319,8 @@ pub fn show(ctx: &Context, tab: &mut RepoTab, pull_mode: PullMode, acts: &mut Ve
                 )));
             }
 
-            // Right: search and refresh.
-            let right = Rect::from_min_max(pos2(full.right() - 300.0, full.top()), full.max);
+            // Right: search, open in Explorer and refresh.
+            let right = Rect::from_min_max(pos2(full.right() - 340.0, full.top()), full.max);
             let mut r = ui.new_child(
                 egui::UiBuilder::new()
                     .max_rect(right)
@@ -329,6 +329,9 @@ pub fn show(ctx: &Context, tab: &mut RepoTab, pull_mode: PullMode, acts: &mut Ve
             r.spacing_mut().item_spacing.x = 6.0;
             if icon_button(&mut r, Icon::Refresh, 32.0, tr!("toolbar.refresh_tip")).clicked() {
                 acts.push(Action::Refresh);
+            }
+            if icon_button(&mut r, Icon::Folder, 32.0, tr!("tabbar.show_in_explorer")).clicked() {
+                acts.push(Action::ShowInExplorer(tab.path.clone()));
             }
             if tab.search_open {
                 if icon_button(&mut r, Icon::Close, 28.0, tr!("toolbar.close_search")).clicked() {

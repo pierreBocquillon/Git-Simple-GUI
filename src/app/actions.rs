@@ -293,9 +293,7 @@ impl GitApp {
                     tr!("action.github_disconnected_text"),
                 );
             }
-            Action::ShowInExplorer(path) => {
-                let _ = std::process::Command::new("explorer").arg(path).spawn();
-            }
+            Action::ShowInExplorer(path) => show_in_explorer(&path),
             Action::ToggleSearch => {
                 if let Some(t) = self.tab_mut() {
                     t.search_open = !t.search_open;
@@ -533,4 +531,25 @@ impl GitApp {
         });
         self.run_job(job, ctx);
     }
+}
+
+/// Open Windows Explorer on `path`: a folder is opened, a file is selected in its folder. When
+/// the path no longer exists (a deleted file), the nearest existing folder is opened.
+fn show_in_explorer(path: &std::path::Path) {
+    let path = PathBuf::from(path.to_string_lossy().replace('/', "\\"));
+    let mut cmd = std::process::Command::new("explorer");
+    if path.is_file() {
+        // `/select,"C:\a b\file"` must reach Explorer exactly like this, quotes included.
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.raw_arg(format!("/select,\"{}\"", path.display()));
+        }
+        #[cfg(not(windows))]
+        cmd.arg(&path);
+    } else {
+        let folder = path.ancestors().find(|p| p.is_dir()).unwrap_or(&path);
+        cmd.arg(folder);
+    }
+    let _ = cmd.spawn();
 }

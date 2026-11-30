@@ -61,6 +61,7 @@ pub fn show(ui: &mut Ui, tab: &mut RepoTab, acts: &mut Vec<Action>) {
                             (Icon::Check, ADDED, tr!("wip.mark_resolved")),
                         ],
                     );
+                    crate::ui::menus::file_menu(&resp, tab, &f.path, acts);
                     let path = f.path.clone();
                     match b {
                         Some(0) => acts.push(Action::Run(
@@ -131,6 +132,7 @@ pub fn show(ui: &mut Ui, tab: &mut RepoTab, acts: &mut Vec<Action>) {
                         (Icon::Plus, ADDED, tr!("wip.stage")),
                     ],
                 );
+                crate::ui::menus::file_menu(&resp, tab, &f.path, acts);
                 match b {
                     Some(0) => acts.push(Action::Dialog(Dialog::Confirm {
                         title: tr!("wip.discard_title").into(),
@@ -191,6 +193,7 @@ pub fn show(ui: &mut Ui, tab: &mut RepoTab, acts: &mut Vec<Action>) {
                     .map(|(p, s)| p == &f.path && *s)
                     .unwrap_or(false);
                 let (resp, b) = file_row(ui, f, sel, &[(Icon::Undo, MODIFIED, tr!("wip.unstage"))]);
+                crate::ui::menus::file_menu(&resp, tab, &f.path, acts);
                 if b.is_some() || resp.double_clicked() {
                     acts.push(Action::Run(commands::unstage_job(tab, &[f.path.clone()])));
                 } else if resp.clicked() {
