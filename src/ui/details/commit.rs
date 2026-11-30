@@ -6,6 +6,7 @@ use crate::app::{Action, RepoTab, Selection};
 use crate::avatars::Avatars;
 use crate::git::{CommitDetails, DiffSource, RepoState};
 use crate::ui::icons::Icon;
+use crate::ui::menus;
 use crate::ui::paint::text_fit;
 use crate::ui::theme::{self, *};
 use crate::ui::widgets::{avatar, file_row, panel_header, primary_button, secondary_button};
@@ -61,6 +62,7 @@ pub fn show(ui: &mut Ui, tab: &mut RepoTab, avatars: &Avatars, acts: &mut Vec<Ac
             for f in &c.files {
                 let sel = selected_path.as_deref() == Some(f.path.as_str());
                 let (resp, _) = file_row(ui, f, sel, &[]);
+                menus::file_menu(&resp, tab, &f.path, acts);
                 let resp = match &f.orig_path {
                     Some(o) => resp.on_hover_text(format!("{o} -> {}", f.path)),
                     None => resp,

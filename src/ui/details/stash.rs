@@ -69,6 +69,7 @@ pub fn show(ui: &mut Ui, tab: &mut RepoTab, hash: &str, acts: &mut Vec<Action>) 
             for f in &tab.stash_files {
                 let sel = selected_path.as_deref() == Some(f.path.as_str());
                 let (resp, _) = file_row(ui, f, sel, &[]);
+                crate::ui::menus::file_menu(&resp, tab, &f.path, acts);
                 if resp.clicked() {
                     acts.push(Action::OpenDiff(
                         DiffSource::Stash {

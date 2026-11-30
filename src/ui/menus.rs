@@ -694,3 +694,20 @@ pub fn remote_menu(ui: &mut Ui, tab: &RepoTab, name: &str, acts: &mut Vec<Action
         ));
     }
 }
+
+/// Right-click on a file of the details panel: show it in Explorer, copy its path.
+/// `path` is relative to the repository, as git gives it.
+pub fn file_menu(resp: &egui::Response, tab: &RepoTab, path: &str, acts: &mut Vec<Action>) {
+    resp.context_menu(|ui| {
+        ui.set_min_width(220.0);
+        let full = tab.path.join(path.replace('/', "\\"));
+        if item(ui, Some(Icon::Folder), tr!("tabbar.show_in_explorer")) {
+            acts.push(Action::ShowInExplorer(full.clone()));
+            ui.close_menu();
+        }
+        if item(ui, Some(Icon::Copy), tr!("tabbar.copy_path")) {
+            acts.push(Action::Copy(full.display().to_string()));
+            ui.close_menu();
+        }
+    });
+}
