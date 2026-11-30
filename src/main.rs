@@ -34,8 +34,11 @@ mod update;
 
 use eframe::egui;
 use std::path::PathBuf;
+use std::time::Duration;
 
 const LOGO_PNG: &[u8] = include_bytes!("../assets/logo.png");
+/// A 160 px copy of the logo: quick to decode, for the window icon and the splash screen.
+const LOGO_SMALL_PNG: &[u8] = include_bytes!("../assets/logo_small.png");
 
 fn main() -> eframe::Result<()> {
     // Folders given on the command line are opened as tabs.
@@ -45,11 +48,10 @@ fn main() -> eframe::Result<()> {
         .map(PathBuf::from)
         .collect();
 
-    let logo = image::load_from_memory(LOGO_PNG).expect("logo").to_rgba8();
-    let texture = image::imageops::resize(&logo, 320, 320, image::imageops::FilterType::Triangle);
-    let icon = image::imageops::resize(&logo, 128, 128, image::imageops::FilterType::Triangle);
-    let texture_image = egui::ColorImage::from_rgba_unmultiplied([320, 320], texture.as_raw());
-
+    let small = image::load_from_memory(LOGO_SMALL_PNG)
+        .expect("logo")
+        .to_rgba8();
+    let (w, h) = small.dimensions();
     let viewport = egui::ViewportBuilder::default()
         .with_title("Git Simple GUI")
         .with_app_id("git-simple-gui")
@@ -58,9 +60,9 @@ fn main() -> eframe::Result<()> {
         // No Windows title bar: the top bar draws its own (see ui::window_frame).
         .with_decorations(false)
         .with_icon(egui::IconData {
-            rgba: icon.into_raw(),
-            width: 128,
-            height: 128,
+            rgba: small.clone().into_raw(),
+            width: w,
+            height: h,
         });
     let options = eframe::NativeOptions {
         viewport,
@@ -71,6 +73,59 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "Git Simple GUI",
         options,
-        Box::new(move |cc| Ok(Box::new(app::GitApp::new(cc, open, texture_image)))),
+        Box::new(move |cc| {
+            ui::theme::install_fonts(&cc.egui_ctx);
+            ui::theme::apply_style(&cc.egui_ctx);
+            if let Some(lang) = app::startup_language() {
+                i18n::set(lang);
+            }
+            let splash =
+                egui::ColorImage::from_rgba_unmultiplied([w as usize, h as usize], small.as_raw());
+            let splash = cc
+                .egui_ctx
+                .load_texture("splash", splash, egui::TextureOptions::LINEAR);
+            Ok(Box::new(Boot {
+                open: Some(open),
+                splash,
+                frames: 0,
+                app: None,
+            }))
+        }),
     )
+}
+
+/// Shows a splash screen right away, then builds the app (reading the saved state and the
+/// current repository can take a moment), so nobody thinks the app did not start.
+struct Boot {
+    open: Option<Vec<PathBuf>>,
+    splash: egui::TextureHandle,
+    frames: u32,
+    app: Option<app::GitApp>,
+}
+
+impl eframe::App for Boot {
+    fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        if let Some(app) = &mut self.app {
+            app.update(ctx, frame);
+            return;
+        }
+        ui::splash::show(ctx, &self.splash);
+        self.frames += 1;
+        // The first frame is on screen before the (blocking) loading starts.
+        if self.frames >= 2 {
+            let logo = image::load_from_memory(LOGO_PNG).expect("logo").to_rgba8();
+            let logo =
+                image::imageops::resize(&logo, 320, 320, image::imageops::FilterType::Triangle);
+            let logo = egui::ColorImage::from_rgba_unmultiplied([320, 320], logo.as_raw());
+            let open = self.open.take().unwrap_or_default();
+            self.app = Some(app::GitApp::new(ctx, open, logo));
+        }
+        ctx.request_repaint_after(Duration::from_millis(16));
+    }
+
+    fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {
+        if let Some(app) = &mut self.app {
+            app.on_exit(gl);
+        }
+    }
 }

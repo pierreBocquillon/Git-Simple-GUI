@@ -22,7 +22,7 @@ pub use actions::Action;
 pub use dialog::Dialog;
 pub use jobs::{args, Job, JobResult, Post, Task, Undoable};
 pub use repo_tab::{RepoTab, Selection, PAGE_COMMITS};
-pub use settings::PullMode;
+pub use settings::{startup_language, PullMode};
 pub use updates::Updates;
 pub use workspace::Workspace;
 
@@ -76,12 +76,10 @@ pub struct GitApp {
 }
 
 impl GitApp {
-    pub fn new(cc: &eframe::CreationContext, open: Vec<PathBuf>, logo: egui::ColorImage) -> Self {
-        ui::theme::install_fonts(&cc.egui_ctx);
-        ui::theme::apply_style(&cc.egui_ctx);
-        let logo = cc
-            .egui_ctx
-            .load_texture("logo", logo, egui::TextureOptions::LINEAR);
+    /// Read the saved state and open the current tab. Fonts and style are set by the caller
+    /// (the splash screen needs them first, see `main`).
+    pub fn new(ctx: &Context, open: Vec<PathBuf>, logo: egui::ColorImage) -> Self {
+        let logo = ctx.load_texture("logo", logo, egui::TextureOptions::LINEAR);
         let (tx, rx) = channel();
         let git_version = {
             let o = git::run_in(None, &["--version".to_string()]);
@@ -107,7 +105,7 @@ impl GitApp {
             welcome_busy: None,
             github_login: None,
             language: None,
-            avatars: crate::avatars::Avatars::new(&cc.egui_ctx, token.clone()),
+            avatars: crate::avatars::Avatars::new(ctx, token.clone()),
             updates: Updates::default(),
             tx,
             rx,
@@ -160,7 +158,7 @@ impl GitApp {
             }
         }
         app.save_state();
-        app.check_for_update(&cc.egui_ctx, false);
+        app.check_for_update(ctx, false);
         app
     }
 
@@ -250,6 +248,9 @@ impl GitApp {
 
 impl eframe::App for GitApp {
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
+        if let Some(t) = self.tab_mut() {
+            t.ensure_loaded();
+        }
         self.poll(ctx);
         let mut actions = Vec::new();
         ui::draw(self, ctx, &mut actions);

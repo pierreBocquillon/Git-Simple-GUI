@@ -161,6 +161,19 @@ impl GitApp {
 
 /// The language chosen in the installer, written next to the app in `language.ini`
 /// (`language=fr`). Used until a language is picked in the app.
+/// The language to start in, read before anything else (the splash screen shows text):
+/// the one picked in the app, else the installer's, else none (English).
+pub fn startup_language() -> Option<Lang> {
+    let saved = GitApp::state_file()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|text| {
+            text.lines()
+                .find_map(|l| l.strip_prefix("lang\t"))
+                .and_then(|v| Lang::from_code(v.trim()))
+        });
+    saved.or_else(installer_language)
+}
+
 pub(super) fn installer_language() -> Option<Lang> {
     let exe = std::env::current_exe().ok()?;
     let text = std::fs::read_to_string(exe.parent()?.join("language.ini")).ok()?;

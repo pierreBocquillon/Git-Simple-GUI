@@ -58,6 +58,9 @@ pub struct RepoTab {
     pub col_author: f32,
     pub col_date: f32,
     pub ctx_target: Option<Hit>,
+    /// Read from disk at least once. Tabs are read when first shown, not at launch, so the
+    /// app starts fast even with many tabs open.
+    pub loaded: bool,
     stamp: Stamp,
 }
 
@@ -99,22 +102,18 @@ impl RepoTab {
             col_author: 130.0,
             col_date: 130.0,
             ctx_target: None,
+            loaded: false,
             stamp: Stamp::default(),
         };
         tab.collapsed.insert("section:tags".into());
-        tab.reload();
-        if let Some(d) = &tab.data {
-            tab.selection = if !d.status.is_clean() {
-                Selection::Wip
-            } else if let Some(h) = &d.head_hash {
-                Selection::Commit(h.clone())
-            } else {
-                Selection::None
-            };
-            tab.scroll_to_row = Some(0);
-        }
-        tab.load_selection();
         tab
+    }
+
+    /// Read the repository if it has not been read yet (the first time the tab is shown).
+    pub fn ensure_loaded(&mut self) {
+        if !self.loaded {
+            self.reload();
+        }
     }
 
     pub fn head_label(&self) -> String {
@@ -131,6 +130,8 @@ impl RepoTab {
     }
 
     pub fn reload(&mut self) {
+        let first = !self.loaded;
+        self.loaded = true;
         match git::load(&self.path, self.max_commits) {
             Ok(d) => {
                 self.graph = graph::layout(&d.commits);
@@ -144,6 +145,20 @@ impl RepoTab {
             }
         }
         self.stamp = self.read_stamp();
+        if first {
+            // First look at this repository: show the work in progress, else the last commit.
+            if let Some(d) = &self.data {
+                self.selection = if !d.status.is_clean() {
+                    Selection::Wip
+                } else if let Some(h) = &d.head_hash {
+                    Selection::Commit(h.clone())
+                } else {
+                    Selection::None
+                };
+                self.scroll_to_row = Some(0);
+            }
+            self.load_selection();
+        }
         // Keep what was selected when it still exists.
         if let Some(d) = &self.data {
             let keep = match &self.selection {

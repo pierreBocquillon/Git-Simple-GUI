@@ -449,4 +449,6 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("git.reword.not_ancestor", "This commit is not part of the current branch."),
     // src/ui/tab_bar.rs (language menu)
     ("tabbar.language", "LANGUAGE"),
+    // New in 1.0.3: splash, fast-forward, squash, commit details
+    ("splash.loading", "Loading..."),
 ];
