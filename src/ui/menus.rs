@@ -392,12 +392,7 @@ pub fn commit_menu(ui: &mut Ui, tab: &RepoTab, hash: &str, acts: &mut Vec<Action
     if let Some(idx) = d.refs_by_commit.get(hash) {
         for &k in idx {
             let r = &d.refs[k];
-            let icon = match r.kind {
-                RefKind::Local => "💻",
-                RefKind::Remote => "☁",
-                RefKind::Tag => "🏷",
-            };
-            ui.menu_button(format!("{icon}  {}", r.name), |ui| {
+            ui.menu_button(format!("      {}", r.name), |ui| {
                 ui.set_min_width(250.0);
                 ref_menu(ui, tab, k, acts);
             });

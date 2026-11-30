@@ -1,7 +1,7 @@
 //! Everything that talks to git. No UI code here.
 //!
 //! - `command`    runs the `git` executable
-//! - `model`      the data types (commits, refs, status, stashes, remotes…)
+//! - `model`      the data types (commits, refs, status, stashes, remotes...)
 //! - `repository` reads a repository into those types
 //! - `diff`       file diffs and their parser
 //! - `names`      initials and branch-name helpers

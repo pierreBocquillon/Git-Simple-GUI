@@ -156,7 +156,7 @@ pub fn show(app: &GitApp, ctx: &Context, acts: &mut Vec<Action>) {
                 p.text(
                     pos2(full.center().x, top + 150.0),
                     Align2::CENTER_CENTER,
-                    format!("{b}…"),
+                    format!("{b}..."),
                     theme::semibold(13.0),
                     CYAN,
                 );

@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::SystemTime;
 
-/// Commits loaded at once ("Load more commits…" loads this many more).
+/// Commits loaded at once ("Load more commits..." loads this many more).
 pub const PAGE_COMMITS: usize = 2000;
 
 #[derive(Clone, Debug, PartialEq, Eq)]

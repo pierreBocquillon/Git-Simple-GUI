@@ -146,7 +146,7 @@ pub fn show(ui: &mut Ui, tab: &mut RepoTab, avatars: &Avatars, acts: &mut Vec<Ac
                         p,
                         rect.left() + 50.0,
                         rect.center().y + 10.0,
-                        &format!("{}  ·  {}", c.author_date, c.email),
+                        &format!("{}  -  {}", c.author_date, c.email),
                         theme::regular(11.5),
                         TEXT_FAINT,
                         rect.width() - 60.0,
@@ -179,7 +179,7 @@ pub fn show(ui: &mut Ui, tab: &mut RepoTab, avatars: &Avatars, acts: &mut Vec<Ac
                                 .color(ADDED),
                         );
                         ui.label(
-                            RichText::new(format!("−{}", c.deletions))
+                            RichText::new(format!("-{}", c.deletions))
                                 .font(theme::semibold(12.5))
                                 .color(REMOVED),
                         );
@@ -190,7 +190,7 @@ pub fn show(ui: &mut Ui, tab: &mut RepoTab, avatars: &Avatars, acts: &mut Vec<Ac
                 let sel = selected_path.as_deref() == Some(f.path.as_str());
                 let (resp, _) = file_row(ui, f, sel, &[]);
                 let resp = match &f.orig_path {
-                    Some(o) => resp.on_hover_text(format!("{o} → {}", f.path)),
+                    Some(o) => resp.on_hover_text(format!("{o} -> {}", f.path)),
                     None => resp,
                 };
                 if resp.clicked() {
