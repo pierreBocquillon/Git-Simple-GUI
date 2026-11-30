@@ -67,6 +67,27 @@ pub fn checkout_ref_job(tab: &RepoTab, k: usize) -> Option<Job> {
     }
 }
 
+/// Move the current branch (or a detached HEAD) forward to `target` (a commit or a branch
+/// that already contains it): no merge commit, the files follow. Undo moves it back.
+pub fn fast_forward_job(tab: &RepoTab, target: &str, target_label: &str) -> Option<Job> {
+    let d = tab.data.as_ref()?;
+    let prev = d.head_hash.clone()?;
+    let cur = d.head_branch.clone().unwrap_or_else(|| "HEAD".into());
+    let step = args(&["merge", "--ff-only", target]);
+    Some(
+        Job::new(
+            tab,
+            tr!("cmd.fast_forward_job", cur = cur, target = target_label),
+            vec![step.clone()],
+        )
+        .post(Post::Undo(Undoable {
+            label: tr!("cmd.fast_forward_undo", target = target_label),
+            undo: vec![args(&["reset", "--keep", &prev])],
+            redo: vec![step],
+        })),
+    )
+}
+
 pub fn stage_job(tab: &RepoTab, paths: &[String]) -> Job {
     let mut a = args(&["add", "-A", "--"]);
     a.extend(paths.iter().cloned());

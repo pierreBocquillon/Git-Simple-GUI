@@ -451,4 +451,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("tabbar.language", "LANGUE"),
     // New in 1.0.3: splash, fast-forward, squash, commit details
     ("splash.loading", "Chargement..."),
+    ("menu.fast_forward_to", "Fast-forward de {cur} vers {target}"),
+    ("menu.commit.fast_forward", "Fast-forward de {cur} vers ce commit"),
+    ("cmd.fast_forward_job", "Fast-forward de {cur} vers {target}"),
+    ("cmd.fast_forward_undo", "fast-forward vers {target}"),
 ];

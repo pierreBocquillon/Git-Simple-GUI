@@ -283,12 +283,23 @@ impl RepoTab {
     /// Whether `hash` is HEAD or one of its ancestors among the loaded commits: a commit of
     /// the current branch, whose message can be changed.
     pub fn is_head_ancestor(&self, hash: &str) -> bool {
+        let head = self.data.as_ref().and_then(|d| d.head_hash.clone());
+        head.is_some_and(|h| self.is_ancestor(hash, &h))
+    }
+
+    /// Whether HEAD can move forward to `hash` without merging: `hash` is a different commit
+    /// that already contains HEAD.
+    pub fn can_fast_forward_to(&self, hash: &str) -> bool {
+        let head = self.data.as_ref().and_then(|d| d.head_hash.clone());
+        head.is_some_and(|h| h != hash && self.is_ancestor(&h, hash))
+    }
+
+    /// Whether `ancestor` is `descendant` or one of its ancestors, among the loaded commits.
+    pub fn is_ancestor(&self, ancestor: &str, descendant: &str) -> bool {
         let Some(d) = self.data.as_ref() else {
             return false;
         };
-        let Some(head) = d.head_hash.as_deref() else {
-            return false;
-        };
+        let (hash, head) = (ancestor, descendant);
         let by_hash: std::collections::HashMap<&str, &[String]> = d
             .commits
             .iter()
