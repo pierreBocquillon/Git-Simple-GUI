@@ -259,10 +259,7 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("commit.copy_sha", "Vollständigen SHA kopieren"),
     ("commit.edit_message", "Nachricht bearbeiten"),
     ("commit.edit_message_hint", "Die Nachricht dieses Commits ändern"),
-    ("commit.parent", "Eltern-Commit"),
-    ("commit.parents", "Eltern-Commits"),
     ("commit.go_to_parent", "Zum Eltern-Commit springen"),
-    ("commit.committed_by", "Committet von {name} am {date}"),
     ("commit.files_one", "{n} Datei"),
     ("commit.files_other", "{n} Dateien"),
     // src/ui/details/stash.rs
@@ -475,4 +472,12 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("multi.squash", "Zu einem Commit zusammenfassen"),
     ("multi.squash_hint", "Fasst sie zu einem Commit zusammen, ohne Ihre Dateien zu ändern."),
     ("multi.clear", "Auswahl aufheben"),
+    ("commit.section.details", "DETAILS"),
+    ("commit.section.changes", "ÄNDERUNGEN"),
+    ("commit.copy_sha_button", "SHA kopieren"),
+    ("commit.date", "Datum"),
+    ("commit.committer", "Committet von"),
+    ("commit.parent_label", "Eltern"),
+    ("commit.parents_label", "Eltern"),
+    ("commit.no_files", "Keine Datei geändert."),
 ];
