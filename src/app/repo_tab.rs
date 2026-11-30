@@ -58,6 +58,8 @@ pub struct RepoTab {
     pub col_author: f32,
     pub col_date: f32,
     pub ctx_target: Option<Hit>,
+    /// Horizontal scroll of the graph table, when the window is too narrow for its columns.
+    pub hscroll: f32,
     /// Read from disk at least once. Tabs are read when first shown, not at launch, so the
     /// app starts fast even with many tabs open.
     pub loaded: bool,
@@ -102,6 +104,7 @@ impl RepoTab {
             col_author: 130.0,
             col_date: 130.0,
             ctx_target: None,
+            hscroll: 0.0,
             loaded: false,
             stamp: Stamp::default(),
         };

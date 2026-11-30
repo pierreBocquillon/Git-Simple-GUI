@@ -32,6 +32,10 @@ pub const EDGE_W: f32 = 2.5;
 pub const CORNER_R: f32 = 8.0;
 pub const GRAPH_PAD: f32 = 3.0;
 const SHA_W: f32 = 74.0;
+/// Narrowest message column. Below that, the table scrolls sideways instead of squeezing.
+const MSG_MIN_W: f32 = 220.0;
+/// Height of the horizontal scroll bar.
+const HBAR_H: f32 = 10.0;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Hit {
@@ -48,12 +52,21 @@ struct Cols {
     sha: Rect,
 }
 
-fn columns(full: Rect, tab: &RepoTab) -> Cols {
+fn graph_width(tab: &RepoTab) -> f32 {
     let lanes = tab.graph.lanes.min(14) as f32;
-    let graph_w = tab
-        .col_graph
+    tab.col_graph
         .unwrap_or(lanes * LANE_W + 2.0 * GRAPH_PAD + 14.0)
-        .max(60.0);
+        .max(60.0)
+}
+
+/// Width the table needs to show every column without overlapping.
+fn table_width(tab: &RepoTab) -> f32 {
+    tab.col_refs + graph_width(tab) + MSG_MIN_W + tab.col_author + tab.col_date + SHA_W
+}
+
+/// The columns over `full`, the whole table (wider than the view when it scrolls sideways).
+fn columns(full: Rect, tab: &RepoTab) -> Cols {
+    let graph_w = graph_width(tab);
     let x0 = full.left();
     let refs = Rect::from_min_size(pos2(x0, full.top()), vec2(tab.col_refs, full.height()));
     let graph = Rect::from_min_size(pos2(refs.right(), full.top()), vec2(graph_w, full.height()));
@@ -94,13 +107,33 @@ pub fn show(ui: &mut Ui, tab: &mut RepoTab, avatars: &Avatars, acts: &mut Vec<Ac
     };
     let data: &git::RepoData = &data_rc;
     let github = crate::avatars::github_repo(data);
-    let full = ui.available_rect_before_wrap();
-    let cols = columns(full, tab);
+    let view = ui.available_rect_before_wrap();
+    // Too narrow for every column: the table keeps its width and scrolls sideways.
+    let table_w = table_width(tab).max(view.width());
+    let max_hscroll = table_w - view.width();
+    let has_hbar = max_hscroll > 0.5;
+    tab.hscroll = tab.hscroll.clamp(0.0, max_hscroll);
+    let full = Rect::from_min_max(
+        view.min,
+        pos2(
+            view.right(),
+            view.bottom() - if has_hbar { HBAR_H } else { 0.0 },
+        ),
+    );
+    let cols = columns(
+        Rect::from_min_size(
+            pos2(full.left() - tab.hscroll, full.top()),
+            vec2(table_w, full.height()),
+        ),
+        tab,
+    );
 
     // ---- header -------------------------------------------------------------------------
     let header = Rect::from_min_size(full.min, vec2(full.width(), HEADER_H));
     {
-        let p = ui.painter();
+        let p = &ui
+            .painter()
+            .with_clip_rect(header.intersect(ui.clip_rect()));
         p.rect_filled(header, 0.0, BG2);
         p.line_segment(
             [header.left_bottom(), header.right_bottom()],
@@ -142,6 +175,9 @@ pub fn show(ui: &mut Ui, tab: &mut RepoTab, avatars: &Avatars, acts: &mut Vec<Ac
         (3, cols.date.left()),
     ];
     for (k, x) in grips {
+        if x < full.left() + 4.0 || x > full.right() - 4.0 {
+            continue;
+        }
         let r = Rect::from_center_size(pos2(x, header.center().y), vec2(8.0, HEADER_H));
         let resp = ui.interact(r, ui.id().with(("grip", k)), Sense::drag());
         if resp.hovered() || resp.dragged() {
@@ -610,6 +646,9 @@ pub fn show(ui: &mut Ui, tab: &mut RepoTab, avatars: &Avatars, acts: &mut Vec<Ac
     tab.scroll_offset = out.state.offset.y;
     tab.view_height = out.inner_rect.height();
     let resp = out.inner;
+    if has_hbar {
+        horizontal_bar(ui, tab, view, full, table_w, max_hscroll);
+    }
 
     if let Some((hit, double, secondary)) = clicked {
         let row_of = |h: &Hit| -> Option<usize> {
@@ -674,6 +713,47 @@ pub fn show(ui: &mut Ui, tab: &mut RepoTab, avatars: &Avatars, acts: &mut Vec<Ac
             TEXT_FAINT,
         );
     }
+}
+
+/// The bar under the table when it is wider than the view: drag it, or scroll sideways
+/// (Shift + wheel, or a touchpad) over the table.
+fn horizontal_bar(ui: &mut Ui, tab: &mut RepoTab, view: Rect, table: Rect, width: f32, max: f32) {
+    if ui.rect_contains_pointer(table) {
+        let dx = ui.input(|i| i.smooth_scroll_delta.x);
+        if dx != 0.0 {
+            tab.hscroll = (tab.hscroll - dx).clamp(0.0, max);
+        }
+    }
+    let track = Rect::from_min_max(pos2(view.left(), table.bottom()), view.max);
+    let thumb_w = (track.width() * track.width() / width).max(40.0);
+    let x = track.left() + (track.width() - thumb_w) * (tab.hscroll / max);
+    let thumb = Rect::from_min_size(
+        pos2(x, track.top() + 2.0),
+        vec2(thumb_w, track.height() - 4.0),
+    );
+    let resp = ui.interact(track, ui.id().with("graph-hbar"), Sense::click_and_drag());
+    if resp.dragged() {
+        let ratio = max / (track.width() - thumb_w).max(1.0);
+        tab.hscroll = (tab.hscroll + resp.drag_delta().x * ratio).clamp(0.0, max);
+    } else if resp.clicked() {
+        // A click on the track jumps a page toward the pointer.
+        if let Some(pp) = resp.interact_pointer_pos() {
+            let page = table.width() * 0.8;
+            tab.hscroll = if pp.x < thumb.left() {
+                (tab.hscroll - page).max(0.0)
+            } else {
+                (tab.hscroll + page).min(max)
+            };
+        }
+    }
+    let p = ui.painter();
+    p.rect_filled(track, 0.0, BG1);
+    let active = resp.hovered() || resp.dragged();
+    p.rect_filled(
+        thumb,
+        CornerRadius::same(4),
+        if active { alpha(VIOLET, 0.8) } else { BG4 },
+    );
 }
 
 fn row_selection(tab: &RepoTab, r: usize, offset: usize) -> Selection {
