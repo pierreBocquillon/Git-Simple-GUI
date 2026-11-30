@@ -449,4 +449,6 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("git.reword.not_ancestor", "Este commit no forma parte de la rama actual."),
     // src/ui/tab_bar.rs (language menu)
     ("tabbar.language", "IDIOMA"),
+    // New in 1.0.3: splash, fast-forward, squash, commit details
+    ("splash.loading", "Cargando..."),
 ];

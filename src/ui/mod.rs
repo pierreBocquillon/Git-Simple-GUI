@@ -9,6 +9,7 @@
 //! - `details`      right panel: WIP staging, commit details or stash contents
 //! - `status_bar`   bottom line
 //! - `welcome`      the page shown when no repository is open
+//! - `splash`       the loading screen shown while the app starts
 //! - `dialogs`, `menus`, `toasts`   pop-ups
 //!
 //! - `window_frame` window buttons, moving and resizing (no Windows title bar)
@@ -23,6 +24,7 @@ mod icons;
 mod menus;
 mod paint;
 mod sidebar;
+pub mod splash;
 mod state_banner;
 mod status_bar;
 mod tab_bar;
