@@ -413,6 +413,21 @@ pub fn commit_menu(ui: &mut Ui, tab: &RepoTab, hash: &str, acts: &mut Vec<Action
         sep(ui);
     }
 
+    if tab.multi() && tab.picked.iter().any(|h| h == hash) {
+        let n = tab.picked.len();
+        let ok = tab.squash_run().is_ok() && d.state == crate::git::RepoState::Clean;
+        let r = ui.add_enabled_ui(ok, |ui| {
+            item(ui, Some(Icon::Merge), &tr!("menu.commit.squash", n = n))
+        });
+        let clicked = r.inner;
+        if let Err(why) = tab.squash_run() {
+            r.response.on_hover_text(why);
+        }
+        if clicked {
+            acts.push(Action::Squash);
+        }
+        sep(ui);
+    }
     if d.state == crate::git::RepoState::Clean
         && tab.is_head_ancestor(hash)
         && item(ui, Some(Icon::Commit), tr!("menu.commit.edit_message"))

@@ -55,6 +55,12 @@ pub enum Action {
     Commit,
     /// Open the dialog to change the message of this commit (of the current branch).
     EditCommit(String),
+    /// Ctrl+click: add this commit to the multiple selection, or take it out.
+    TogglePick(String),
+    /// Shift+click: select every commit between the selected one and this one.
+    PickRange(String),
+    /// Open the dialog to squash the picked commits into one.
+    Squash,
     StashQuick,
     ShowInExplorer(PathBuf),
     /// Open a web page in the browser.
@@ -82,6 +88,7 @@ impl GitApp {
         match action {
             Action::Select(sel) => {
                 if let Some(t) = self.tab_mut() {
+                    t.picked.clear();
                     if t.selection != sel {
                         t.selection = sel;
                         t.load_selection();
@@ -228,6 +235,17 @@ impl GitApp {
             Action::Push { force } => self.push(force, ctx),
             Action::Commit => self.commit(ctx),
             Action::EditCommit(hash) => self.edit_commit(&hash),
+            Action::TogglePick(hash) => {
+                if let Some(t) = self.tab_mut() {
+                    t.toggle_pick(&hash);
+                }
+            }
+            Action::PickRange(hash) => {
+                if let Some(t) = self.tab_mut() {
+                    t.pick_range(&hash);
+                }
+            }
+            Action::Squash => self.squash_dialog(),
             Action::StashQuick => {
                 let Some(t) = self.tab() else { return };
                 let label = tr!("action.stash_message", branch = t.head_label());
@@ -404,6 +422,59 @@ impl GitApp {
             summary,
             body,
             pushed,
+            squash_from: None,
+        });
+    }
+
+    /// Open the squash dialog for the picked commits, with their messages joined (oldest first).
+    fn squash_dialog(&mut self) {
+        let Some(t) = self.tab() else { return };
+        let run = match t.squash_run() {
+            Ok(run) => run,
+            Err(why) => {
+                self.toast(false, tr!("action.cannot_squash"), why);
+                return;
+            }
+        };
+        if t.data.as_ref().map(|d| d.state) != Some(RepoState::Clean) {
+            self.toast(
+                false,
+                tr!("action.edit_commit_busy"),
+                tr!("action.edit_commit_busy_text"),
+            );
+            return;
+        }
+        let (newest, oldest) = (run[0].clone(), run[run.len() - 1].clone());
+        let messages: Vec<String> = run
+            .iter()
+            .rev()
+            .map(|h| {
+                git::git(&t.path, &["log", "-1", "--format=%B", h])
+                    .stdout
+                    .trim()
+                    .to_string()
+            })
+            .collect();
+        let first = messages.first().cloned().unwrap_or_default();
+        let (summary, first_body) = match first.split_once('\n') {
+            Some((s, b)) => (s.trim().to_string(), b.trim().to_string()),
+            None => (first, String::new()),
+        };
+        let body: Vec<String> = std::iter::once(first_body)
+            .chain(messages.into_iter().skip(1))
+            .filter(|m| !m.is_empty())
+            .collect();
+        let pushed = !git::git(&t.path, &["branch", "-r", "--contains", &oldest])
+            .stdout
+            .trim()
+            .is_empty();
+        self.dialog = Some(Dialog::EditCommit {
+            tab: t.id,
+            hash: newest,
+            summary,
+            body: body.join("\n\n"),
+            pushed,
+            squash_from: Some((oldest, run.len())),
         });
     }
 

@@ -69,7 +69,8 @@ pub enum Dialog {
         name: String,
         email: String,
     },
-    /// Change the message of a commit of the current branch.
+    /// Change the message of a commit of the current branch, or (with `squash_from`) squash
+    /// the commits from `squash_from` to `hash` into one.
     EditCommit {
         tab: u64,
         hash: String,
@@ -77,6 +78,8 @@ pub enum Dialog {
         body: String,
         /// Already on a remote branch: pushing it again will need a force push.
         pushed: bool,
+        /// Squash: the oldest commit of the run, and how many commits there are.
+        squash_from: Option<(String, usize)>,
     },
     Confirm {
         title: String,

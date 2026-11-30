@@ -101,6 +101,10 @@ pub fn show(app: &mut GitApp, ctx: &Context, acts: &mut Vec<Action>) {
             (tr!("dialog.delete_workspace.title"), Icon::Warning, REMOVED)
         }
         Dialog::Identity { .. } => (tr!("dialog.identity.title"), Icon::Gear, VIOLET),
+        Dialog::EditCommit {
+            squash_from: Some(_),
+            ..
+        } => (tr!("dialog.squash.title"), Icon::Merge, VIOLET),
         Dialog::EditCommit { .. } => (tr!("dialog.edit_commit.title"), Icon::Commit, VIOLET),
         Dialog::GitHub { .. } => (tr!("dialog.github.title"), Icon::Cloud, CYAN),
         Dialog::Update => (tr!("dialog.update.title"), Icon::Pull, CYAN),
@@ -627,14 +631,16 @@ pub fn show(app: &mut GitApp, ctx: &Context, acts: &mut Vec<Action>) {
                     summary,
                     body,
                     pushed,
+                    squash_from,
                 } => {
-                    ui.label(
-                        RichText::new(tr!(
+                    let intro = match squash_from {
+                        Some((_, n)) => tr!("dialog.squash.intro", n = n),
+                        None => tr!(
                             "dialog.edit_commit.on_commit",
                             hash = &hash[..7.min(hash.len())]
-                        ))
-                        .color(TEXT_FAINT),
-                    );
+                        ),
+                    };
+                    ui.add(egui::Label::new(RichText::new(intro).color(TEXT_FAINT)).wrap());
                     ui.add_space(6.0);
                     field(
                         ui,
@@ -657,7 +663,12 @@ pub fn show(app: &mut GitApp, ctx: &Context, acts: &mut Vec<Action>) {
                     ui.add_space(4.0);
                     ui.add(
                         egui::Label::new(
-                            RichText::new(tr!("dialog.edit_commit.note")).color(TEXT_FAINT),
+                            RichText::new(if squash_from.is_some() {
+                                tr!("dialog.squash.note")
+                            } else {
+                                tr!("dialog.edit_commit.note")
+                            })
+                            .color(TEXT_FAINT),
                         )
                         .wrap(),
                     );
@@ -669,10 +680,33 @@ pub fn show(app: &mut GitApp, ctx: &Context, acts: &mut Vec<Action>) {
                             .wrap(),
                         );
                     }
-                    ok_label = tr!("dialog.save").into();
+                    ok_label = if squash_from.is_some() {
+                        tr!("dialog.squash.ok").into()
+                    } else {
+                        tr!("dialog.save").into()
+                    };
                     ok_enabled = !summary.trim().is_empty();
                     if ok_enabled {
                         let short = &hash[..7.min(hash.len())];
+                        let message = git::join_message(summary, body);
+                        let (label, task) = match squash_from {
+                            Some((oldest, n)) => (
+                                tr!("dialog.squash.job", n = n),
+                                Task::Squash {
+                                    newest: hash.clone(),
+                                    oldest: oldest.clone(),
+                                    message,
+                                },
+                            ),
+                            None => (
+                                tr!("dialog.edit_commit.job", hash = short),
+                                Task::Reword {
+                                    hash: hash.clone(),
+                                    message,
+                                },
+                            ),
+                        };
+                        let squashed = squash_from.is_some();
                         submit = tabs.iter().find(|t| t.id == *tab).and_then(|t| {
                             let d = t.data.as_ref()?;
                             let old_head = d.head_hash.clone()?;
@@ -680,20 +714,15 @@ pub fn show(app: &mut GitApp, ctx: &Context, acts: &mut Vec<Action>) {
                                 Some(b) => format!("refs/heads/{b}"),
                                 None => "HEAD".to_string(),
                             };
-                            let mut job = Job::new(
-                                t,
-                                tr!("dialog.edit_commit.job", hash = short),
-                                Vec::new(),
-                            )
-                            .task(Task::Reword {
-                                hash: hash.clone(),
-                                message: git::join_message(summary, body),
-                            })
-                            .post(Post::Reword {
-                                reference,
-                                old_head,
-                                pushed: *pushed,
-                            });
+                            let mut job =
+                                Job::new(t, label, Vec::new())
+                                    .task(task)
+                                    .post(Post::Reword {
+                                        reference,
+                                        old_head,
+                                        pushed: *pushed,
+                                        squashed,
+                                    });
                             job.quiet = true;
                             Some(job)
                         });
