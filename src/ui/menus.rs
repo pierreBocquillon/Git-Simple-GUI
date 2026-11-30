@@ -140,6 +140,19 @@ pub fn ref_menu(ui: &mut Ui, tab: &RepoTab, k: usize, acts: &mut Vec<Action>) {
         }
     }
 
+    if !is_current
+        && tab.can_fast_forward_to(&r.target)
+        && item(
+            ui,
+            Some(Icon::Pull),
+            &tr!("menu.fast_forward_to", cur = cur, target = r.name),
+        )
+    {
+        if let Some(job) = commands::fast_forward_job(tab, &r.name, &r.name) {
+            acts.push(Action::Run(job));
+        }
+    }
+
     if r.kind == RefKind::Local {
         sep(ui);
         if let Some(up) = &r.upstream {
@@ -405,6 +418,17 @@ pub fn commit_menu(ui: &mut Ui, tab: &RepoTab, hash: &str, acts: &mut Vec<Action
         && item(ui, Some(Icon::Commit), tr!("menu.commit.edit_message"))
     {
         acts.push(Action::EditCommit(hash.to_string()));
+    }
+    if tab.can_fast_forward_to(hash)
+        && item(
+            ui,
+            Some(Icon::Pull),
+            &tr!("menu.commit.fast_forward", cur = cur),
+        )
+    {
+        if let Some(job) = commands::fast_forward_job(tab, hash, short(hash)) {
+            acts.push(Action::Run(job));
+        }
     }
     if !is_head && item(ui, Some(Icon::Check), tr!("menu.commit.checkout")) {
         acts.push(Action::Run(commands::checkout_job(
